@@ -1,0 +1,14 @@
+# Secrets : seul .env.example (sans valeur) est versionné.
+.env
+.env.*
+!.env.example
+
+# Build et journaux
+target/
+*.log
+
+# Éditeurs et système
+.idea/
+.vscode/
+*.iml
+.DS_Store
