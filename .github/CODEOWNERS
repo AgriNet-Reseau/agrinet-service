@@ -1,0 +1,17 @@
+# Propriétaires de code : leur approbation est exigée quand une PR touche ces chemins
+# (règle « Require review from Code Owners » des protections de main et develop).
+# La règle la plus basse qui correspond l'emporte.
+#
+# Ne listez que des comptes ou équipes qui ont accès en écriture au dépôt, sinon la ligne est ignorée.
+
+# Fichiers générés par Yowyob DevStarter (listés dans .yowyob/lock.yaml) : le déploiement en dépend.
+/.github/                     @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/.yowyob/                     @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/Dockerfile                   @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/docker-compose.yml           @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/docker-compose.prod.yml      @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/scripts/                     @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/pom.xml                      @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/src/main/resources/application.yml                        @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/src/main/java/com/yowyob/agrinet/adapter/out/kernel/      @kamayaaesp @Ryoki-tenkai @LAPIQURES
+/src/main/java/com/yowyob/agrinet/config/                  @kamayaaesp @Ryoki-tenkai @LAPIQURES
