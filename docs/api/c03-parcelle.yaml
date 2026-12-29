@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  title: AgriNet · Parcelles (cellule 03)
+  version: 0.1.0
+  description: |
+    Parcelles cultivées d'un exploitant ou d'une coopérative.
+    Modèle de contrat à copier : les conventions sont dans docs/api/README.md.
+
+    Fournisseur : binôme C. Consommateurs : frontend (binôme C), marketplace (binôme D, lecture),
+    recherche globale (binôme A, lecture).
+  x-statut: brouillon   # brouillon → relu → gelé (J3)
+servers:
+  - url: http://localhost:8080
+    description: Développement local
+security:
+  - oneIdBearer: []
+tags:
+  - name: Parcelles
+    description: Enregistrement et consultation des parcelles cultivées
+
+paths:
+  /api/parcelles:
+    get:
+      tags: [Parcelles]
+      operationId: listerMesParcelles
+      summary: Lister les parcelles de l'utilisateur connecté
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: statut
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/StatutParcelle' }
+      responses:
+        '200':
+          description: Page de parcelles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageParcelles' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+    post:
+      tags: [Parcelles]
+      operationId: creerParcelle
+      summary: Enregistrer une parcelle
+      description: La surface est calculée par le serveur à partir du contour ; elle n'est pas envoyée.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreerParcelle' }
+      responses:
+        '201':
+          description: Parcelle créée
+          headers:
+            Location:
+              schema: { type: string, example: /api/parcelles/3f6c1d2e-8a4b-4c7d-9e1f-2a3b4c5d6e7f }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Parcelle' }
+        '400': { $ref: '#/components/responses/RequeteInvalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/parcelles/{parcelleId}:
+    parameters:
+      - $ref: '#/components/parameters/ParcelleId'
+    get:
+      tags: [Parcelles]
+      operationId: lireParcelle
+      summary: Lire une parcelle
+      responses:
+        '200':
+          description: La parcelle
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Parcelle' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Parcelles]
+      operationId: modifierParcelle
+      summary: Modifier une parcelle (seuls les champs envoyés changent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModifierParcelle' }
+      responses:
+        '200':
+          description: Parcelle modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Parcelle' }
+        '400': { $ref: '#/components/responses/RequeteInvalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    delete:
+      tags: [Parcelles]
+      operationId: archiverParcelle
+      summary: Archiver une parcelle
+      description: La parcelle passe au statut ARCHIVED ; elle n'est pas effacée, ses campagnes restent consultables.
+      responses:
+        '204': { description: Parcelle archivée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/organizations/{organizationId}/parcelles:
+    parameters:
+      - name: organizationId
+        in: path
+        required: true
+        description: Identifiant Yowyob de la coopérative. Le serveur vérifie que l'utilisateur en est membre.
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Parcelles]
+      operationId: listerParcellesCooperative
+      summary: Lister les parcelles d'une coopérative
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page de parcelles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageParcelles' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+components:
+  securitySchemes:
+    oneIdBearer:
+      type: http
+      scheme: bearer
+      description: Jeton OneID de la session, relayé par le BFF. AgriNet n'émet aucun jeton.
+
+  parameters:
+    ParcelleId:
+      name: parcelleId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    StatutParcelle:
+      type: string
+      enum: [ACTIVE, ARCHIVED]
+
+    Contour:
+      description: Polygone GeoJSON en WGS84, ordre [longitude, latitude]. Le premier point est répété à la fin.
+      type: object
+      required: [type, coordinates]
+      properties:
+        type:
+          type: string
+          const: Polygon
+        coordinates:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: array
+            minItems: 4
+            items:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items: { type: number }
+      example:
+        type: Polygon
+        coordinates:
+          - [[11.5021, 3.8480], [11.5049, 3.8480], [11.5049, 3.8502], [11.5021, 3.8502], [11.5021, 3.8480]]
+
+    Parcelle:
+      type: object
+      required: [id, nom, contour, surfaceHectares, statut, exploitantId, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        nom: { type: string, minLength: 1, maxLength: 120, example: Parcelle du bas-fond }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        contour: { $ref: '#/components/schemas/Contour' }
+        surfaceHectares:
+          type: number
+          readOnly: true
+          description: Calculée par le serveur à partir du contour.
+          example: 6.42
+        localite: { type: [string, 'null'], maxLength: 120, example: Mfou }
+        statut: { $ref: '#/components/schemas/StatutParcelle' }
+        exploitantId:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Identifiant Yowyob (Actor) de l'exploitant, déduit de la session.
+        organizationId:
+          type: [string, 'null']
+          format: uuid
+          description: Identifiant Yowyob de la coopérative, si la parcelle lui est rattachée.
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+
+    CreerParcelle:
+      type: object
+      required: [nom, contour]
+      properties:
+        nom: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        contour: { $ref: '#/components/schemas/Contour' }
+        localite: { type: [string, 'null'], maxLength: 120 }
+        organizationId: { type: [string, 'null'], format: uuid }
+      additionalProperties: false
+
+    ModifierParcelle:
+      type: object
+      minProperties: 1
+      properties:
+        nom: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        contour: { $ref: '#/components/schemas/Contour' }
+        localite: { type: [string, 'null'], maxLength: 120 }
+      additionalProperties: false
+
+    PageParcelles:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Parcelle' }
+        page: { type: integer, example: 0 }
+        size: { type: integer, example: 20 }
+        totalElements: { type: integer, example: 3 }
+
+    Erreur:
+      description: Format produit par ApiExceptionHandler (format maison, pas RFC 9457).
+      type: object
+      required: [success, status, error, message, timestamp]
+      properties:
+        success: { type: boolean, const: false }
+        status: { type: integer, example: 400 }
+        error: { type: string, example: Bad Request }
+        message: { type: string, example: La requête est invalide. }
+        details:
+          type: object
+          additionalProperties: { type: string }
+          description: Champs fautifs, uniquement pour une erreur de validation.
+          example: { nom: must not be blank }
+        timestamp: { type: string, format: date-time }
+
+  responses:
+    RequeteInvalide:
+      description: Requête invalide
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+    NonAuthentifie:
+      description: Aucune session OneID valide
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+    Interdit:
+      description: L'utilisateur n'a pas accès à cette ressource
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+    Introuvable:
+      description: La ressource n'existe pas, ou n'appartient pas à l'utilisateur
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
