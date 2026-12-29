@@ -1,0 +1,74 @@
+project:
+  name: agrinet-service
+  type: kernel-facade
+  architecture: hexagonal
+  standardVersion: 0.1.0
+  blueprint: backend-spring-hexagonal
+  blueprintVersion: 0.1.0
+  repository:
+    organization: yowyob
+    branch: main
+
+runtime:
+  language: java
+  java: 21
+  springBoot: 4.0.6
+  buildTool: maven
+
+stack:
+  web: webflux
+  persistence: r2dbc
+  database: postgresql
+  migration: liquibase
+  cache: redis
+  messaging: kafka
+  search: none
+
+infrastructure:
+  network: yowyob
+  capabilities:
+    postgresql: shared
+    redis: shared
+    kafka: shared
+    elasticsearch: disabled
+    minio: disabled
+deployment:
+  mode: docker-compose
+  domain: agrinet.yowyob.com
+  pathPrefix: /agrinet-api
+
+kernel:
+  enabled: true
+  baseUrl: https://kernel-core.yowyob.com
+  tenantId: 11111111-1111-1111-1111-111111111111
+  clientId: agrinet-service
+  consumedServices:
+    - AUTH
+    - ROLES
+    - ACTOR
+    - ADMINISTRATION
+    - ADDRESSES
+    - FILE
+    - KYC
+    - ORGANIZATION
+    - SETTINGS
+    - RESOURCE
+    - PRODUCT
+    - INVENTORY
+    - MANUFACTURING
+    - STORE_FRONT
+    - COMMERCIAL
+    - SALES
+    - BILLING
+    - BILLING
+    - PAYMENT
+    - PLAN
+    - DELIVERY
+    - EDUCATION
+    - FORUM
+    - NEWSLETTER
+    - DISPUTE
+    - RATINGS
+    - NOTIFICATION
+    - PLATFORM
+    - LOCATION_MAPS

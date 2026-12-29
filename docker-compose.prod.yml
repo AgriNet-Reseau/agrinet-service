@@ -1,0 +1,31 @@
+services:
+  app:
+    image: "${APP_IMAGE:-agrinet-service:local}"
+    container_name: "${CONTAINER_NAME:-agrinet-service}"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health/readiness >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.agrinet-service-api.rule=Host(`${APP_HOST:-agrinet.yowyob.com}`) && PathPrefix(`${APP_PATH_PREFIX:-/agrinet-api}`)"
+      - "traefik.http.routers.agrinet-service-api.entrypoints=websecure"
+      - "traefik.http.routers.agrinet-service-api.tls=true"
+      - "traefik.http.routers.agrinet-service-api.tls.certresolver=letsencrypt"
+      - "traefik.http.middlewares.agrinet-service-strip.stripprefix.prefixes=${APP_PATH_PREFIX:-/agrinet-api}"
+      - "traefik.http.routers.agrinet-service-api.middlewares=agrinet-service-strip"
+      - "traefik.http.services.agrinet-service-api.loadbalancer.server.port=8080"
+      - "traefik.docker.network=yowyob"
+    networks:
+      - yowyob
+
+networks:
+  yowyob:
+    external: true
+    name: yowyob
